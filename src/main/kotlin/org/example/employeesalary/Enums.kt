@@ -16,6 +16,5 @@ enum class ErrorCodes(val code: Long) {
     EMPLOYEE_NOT_FOUND(201),
     CALCULATION_NOT_FOUND(300)
 
-
 }
 

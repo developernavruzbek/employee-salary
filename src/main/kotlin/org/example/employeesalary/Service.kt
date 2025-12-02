@@ -96,19 +96,25 @@ class OrganizationServiceImpl(
         val org = repository.findByIdAndDeletedFalse(id)
             ?: throw OrganizationNotFoundException()
 
-        req.name?.let { org.name = it }
-        req.regionId?.let {
+        req.name?.let {
+            org.name = it
+        }
+
+        req.regionId?.takeIf { it > 0 }?.let {
             val region = regionRepository.findByIdAndDeletedFalse(it)
                 ?: throw RegionNotFoundException()
             org.region = region
         }
-        req.parentId?.let {
+
+        req.parentId?.takeIf { it > 0 }?.let {
             val parent = repository.findByIdAndDeletedFalse(it)
+                ?: throw OrganizationNotFoundException()
             org.parent = parent
         }
 
         repository.save(org)
     }
+
 
     override fun get(id: Long): OrganizationResponse =
         repository.findByIdAndDeletedFalse(id)?.let { mapper.toResponse(it) }
@@ -142,12 +148,9 @@ class EmployeeServiceImpl(
 ) : EmployeeService {
 
     override fun create(req: EmployeeRequest) {
-        if (repository.existsByPinfl(req.pinfl))
-            throw EmployeePinflExistsException()
 
         val org = orgRepository.findByIdAndDeletedFalse(req.organizationId)
             ?: throw OrganizationNotFoundException()
-
         repository.save(mapper.toEntity(req, org))
     }
 
@@ -158,7 +161,8 @@ class EmployeeServiceImpl(
         req.firstName?.let { employee.firstName = it }
         req.lastName?.let { employee.lastName = it }
         req.hireDate?.let { employee.hireDate = it }
-        req.organizationId?.let {
+        req.pinfl?.let { employee.pinfl = it }
+        req.organizationId?.takeIf { it>0}?.let {
             val org = orgRepository.findByIdAndDeletedFalse(it)
                 ?: throw OrganizationNotFoundException()
             employee.organization = org
@@ -216,7 +220,8 @@ class CalculationServiceImpl(
         req.rate?.let { calc.rate = it }
         req.date?.let { calc.date = it }
 
-        req.organizationId?.let {
+
+        req.organizationId?.takeIf { it>0}?.let {
             val org = orgRepo.findByIdAndDeletedFalse(it)
                 ?: throw OrganizationNotFoundException()
             calc.organization = org
@@ -244,6 +249,8 @@ class CalculationServiceImpl(
         repository.trash(id)
     }
 }
+
+
 interface StatsService {
     fun getHighRateEmployees(year: Int, month: Int, minRate: Double): List<HighRateEmployeeStatsResponse>
     fun getMultiRegionEmployees(year: Int, month: Int): List<MultiRegionEmployeeStatsResponse>
@@ -262,7 +269,8 @@ interface StatsService {
 class StatsServiceImpl(
     private val calculationRepository: CalculationRepository,
     private val employeeMapper: EmployeeMapper,
-    private val organizationMapper: OrganizationMapper
+    private val organizationMapper: OrganizationMapper,
+    private val organizationRepository: OrganizationRepository
 ) : StatsService {
 
 
@@ -272,8 +280,8 @@ class StatsServiceImpl(
             HighRateEmployeeStatsResponse(
                 pinfl = it[0] as String,
                 fullName = it[1] as String,
-                totalRate = it[2] as Double,
-                totalAmount = it[3] as Double
+                totalRate = (it[2] as? Number)?.toDouble() ?: 0.0,
+                totalAmount = (it[3] as? Number)?.toDouble() ?: 0.0
             )
         }
     }
@@ -291,19 +299,28 @@ class StatsServiceImpl(
     }
 
 
+
     override fun getOrganizationMonthlyStats(
         organizationId: Long,
         year: Int,
         month: Int
     ): List<OrganizationMonthlyStatsResponse> {
-        return calculationRepository.getOrganizationMonthlyStats(organizationId, year, month)
+
+        val orgIds = organizationRepository.getAllOrgIds(organizationId)
+
+        return calculationRepository
+            .getOrganizationMonthlyStatsByOrgIds(orgIds, year, month)
             .map {
                 OrganizationMonthlyStatsResponse(
                     employee = employeeMapper.toResponse(it[0] as Employee),
                     organization = organizationMapper.toResponse(it[1] as Organization),
                     averageSalary = it[2] as Double
                 )
-            }    }
+            }
+    }
+
+
+
 
     override fun getEmployeesWithVacation(
         year: Int,
@@ -313,8 +330,8 @@ class StatsServiceImpl(
             EmployeeVacationStatsResponse(
                 employee = employeeMapper.toResponse(it[0] as Employee),
                 organization = organizationMapper.toResponse(it[1] as Organization),
-                salaryAmount = it[2] as Double,
-                vacationAmount = it[3] as Double
+                salaryAmount = (it[2] as? Number)?.toDouble() ?: 0.0,
+                vacationAmount = (it[3] as? Number)?.toDouble() ?: 0.0
             )
         }
     }

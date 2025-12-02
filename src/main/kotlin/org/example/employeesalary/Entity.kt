@@ -70,7 +70,7 @@ class Employee(
     @Column(nullable = false, length = 100)
     var lastName: String,
 
-    @Column(nullable = false, unique = true, length = 14)
+    @Column(nullable = false, length = 14)
     var pinfl: String,
 
     @Column(nullable = false)

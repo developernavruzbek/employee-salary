@@ -37,7 +37,7 @@ class OrganizationMapper(
             id = entity.id!!,
             name = entity.name,
             region = regionMapper.toResponse(entity.region),
-            parent = entity.parent?.let { toResponse(it) },
+            parentId = entity.parent?.id,
             createdDate = entity.createdDate,
             modifiedDate = entity.modifiedDate
         )

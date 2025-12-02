@@ -1,6 +1,6 @@
 package org.example.employeesalary
 
-import jakarta.annotation.Nonnull
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import java.util.Date
@@ -12,7 +12,7 @@ data class BaseMessage(
 )
 
 data class RegionRequest(
-   @field:Nonnull
+    @field:NotBlank
    val name: String
 )
 
@@ -43,7 +43,7 @@ data class OrganizationResponse(
     val id: Long,
     val name: String,
     val region: RegionResponse,
-    val parent: OrganizationResponse?,
+    val parentId: Long?,
     val createdDate: Date?,
     val modifiedDate: Date?
 )
@@ -59,6 +59,7 @@ data class EmployeeRequest(
 data class EmployeeUpdate(
     val firstName: String?,
     val lastName: String?,
+    val pinfl: String?,
     val hireDate: LocalDate?,
     val organizationId: Long?
 )
